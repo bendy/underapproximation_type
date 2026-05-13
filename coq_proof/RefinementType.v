@@ -1,30 +1,28 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
-From CT Require Import CoreLangProp.
-From CT Require Import OperationalSemanticsProp.
-From CT Require Import BasicTypingProp.
-From CT Require Import SyntaxSugar.
 
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
+From CT Require Import Atom.
+From CT Require Import CoreLang.
+From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import OperationalSemantics.
+From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
+From CT Require Import BasicTypingProp.
+From CT Require Import ListCtx.
+From CT Require Import SyntaxSugar.
 
 (** * We define the coverage refinement type in locally nameless style. *)
 
 (** state works like vfvar *)
 Definition state := amap constant.
 
-Lemma empty_map_dom_is_empty: dom aset (∅ : state) = ∅.
-Proof. fast_set_solver. Qed.
+Lemma empty_map_dom_is_empty: dom (D:= aset) (∅ : state) = (∅ : aset).
+Proof. reflexivity. Qed.
 
 #[global]
-Instance state_stale : @Stale aset state := dom aset.
+Instance state_stale : @Stale aset state := dom (D := aset).
 Arguments state_stale /.
 
 (** bstate works like vfbar, which is a finite map with a bound. *)

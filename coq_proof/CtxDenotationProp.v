@@ -1,42 +1,35 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
 From stdpp Require Import fin_map_dom.
+
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
+
+From CT Require Import Atom.
+From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
 From CT Require Import SyntaxSugar.
 From CT Require Import RefinementType.
 From CT Require Import RefinementTypeTac.
+From CT Require Import RefinementTypeDenotation.
 From CT Require Import RefinementTypeDenotationProp.
+From CT Require Import RefinementTypeDenotationTac.
+From CT Require Import InvDenotation.
+From CT Require Import InvDenotationProp1.
+From CT Require Import InvDenotationProp2.
+From CT Require Import InvDenotationProp3.
+From CT Require Import InvDenotationProp4.
+From CT Require Import WFCtxDenotation.
+From CT Require Import WFCtxDenotationProp.
 From CT Require Import CtxDenotation.
 From CT Require Import TermOrdering.
-From CT Require Import InvDenotationProp4.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
-
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
-Import RefinementTypeTac.
-Import RefinementTypeDenotation.
-Import RefinementTypeDenotationTac.
-Import RefinementTypeDenotationProp.
-Import WFCtxDenotation.
-Import WFCtxDenotationProp.
-Import CtxDenotation.
-Import TermOrdering.
-Import InvDenotation.
-Import InvDenotationProp1.
-Import InvDenotationProp2.
-Import InvDenotationProp3.
-Import InvDenotationProp4.
 
 Lemma ctxrR_empty_iff_rR: forall st τ e, ({st}⟦τ⟧{ [] }) e <-> {st}⟦τ⟧ e.
 Proof.
@@ -118,7 +111,7 @@ Qed.
 
 Lemma rR_push_to_subst: forall (st: state) (x: atom) c_x τ e,
     x ∉ rty_fv τ ->
-    closed_rty 0 ({[x]} ∪ dom aset st) (τ ^r^ x) ->
+    closed_rty 0 ({[x]} ∪ dom st) (τ ^r^ x) ->
     {1;<b[↦c_x]> b∅;st}⟦τ⟧ e -> {0;b∅;<[x:=c_x]> st}⟦τ ^r^ x⟧ e.
 Proof.
   intros.
@@ -143,7 +136,7 @@ Qed.
 
 Lemma rR_push_to_subst': forall (st: state) (x: atom) c_x τ e,
     x ∉ rty_fv τ ->
-    closed_rty 1 (dom aset st) (τ) ->
+    closed_rty 1 (dom st) (τ) ->
     {0;b∅;<[x:=c_x]> st}⟦τ ^r^ x⟧ e ->
     {1;<b[↦c_x]> b∅;st}⟦τ⟧ e.
 Proof.
@@ -155,11 +148,10 @@ Proof.
   apply closed_rty_open_1 with (c_x:=c_x)in H0. refinement_solver.
 Qed.
 
-
 Lemma inv_ctxrR2_oarr_rR: forall x st b n d ϕ1 ϕ2 τ1 τ2,
     x ∉ stale τ2 ∪ stale τ1 ∪ stale d ->
-    closed_rty 0 (dom _ st) (-:{v: b | n | d | ϕ1}⤑ τ1) ->
-    closed_rty 0 (dom _ st) (-:{v: b | n | d | ϕ2}⤑ τ2) ->
+    closed_rty 0 (dom st) (-:{v: b | n | d | ϕ1}⤑ τ1) ->
+    closed_rty 0 (dom st) (-:{v: b | n | d | ϕ2}⤑ τ2) ->
     {st}⟦{v:b|n|d|ϕ2}⟧⊆⟦{v:b|n|d|ϕ1}⟧{[] } ->
     {st}⟦τ1 ^r^ x⟧⊆⟦τ2 ^r^ x⟧{[(x, {v:b|n|d|ϕ2})] } ->
     {st}⟦-:{v: b | n | d | ϕ1}⤑ τ1⟧⊆⟦-:{v: b | n | d | ϕ2}⤑ τ2⟧{[] }.
@@ -184,8 +176,8 @@ Qed.
 
 Lemma inv_ctxrR2_arrarr_rR: forall x st τ11 τ12 τ21 τ22,
     x ∉ stale τ11 ∪ stale τ12 ∪ stale τ21 ∪ stale τ22 ->
-    closed_rty 0 (dom _ st) (τ11 ⤑ τ12) ->
-    closed_rty 0 (dom _ st) (τ21 ⤑ τ22) ->
+    closed_rty 0 (dom st) (τ11 ⤑ τ12) ->
+    closed_rty 0 (dom st) (τ21 ⤑ τ22) ->
     {st}⟦τ21⟧⊆⟦τ11⟧{ [] } ->
     {st}⟦τ12⟧⊆⟦τ22⟧{[] } ->
     is_arr τ21 -> is_arr τ11 ->
@@ -209,14 +201,14 @@ Qed.
 
 Lemma ctxrR2_implies_closed_rty: forall Γ st τ1 τ2,
   {st}⟦ τ1 ⟧⊆⟦ τ2 ⟧{Γ} ->
-  closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ1 /\ closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ2.
+  closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ1 /\ closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ2.
 Proof.
   intros. induction H; split; auto; denotation_simp; try closed_rty_solver.
 Qed.
 
 Lemma ctxrR2_regular: forall Γ st τ1 τ2,
   {st}⟦ τ1 ⟧⊆⟦ τ2 ⟧{Γ} ->
-  ⌊ τ1 ⌋ = ⌊ τ2 ⌋ /\ closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ1 /\ closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ2.
+  ⌊ τ1 ⌋ = ⌊ τ2 ⌋ /\ closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ1 /\ closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ2.
 Proof.
   intros. split.
   eapply ctxrR2_implies_erase_eq; eauto.
@@ -232,8 +224,8 @@ Ltac closed_rty_solver2 :=
   end.
 
 Lemma rR_implies_overbase_simpl: forall st b n d ϕ1 ϕ2,
-    closed_rty 0 (dom aset st) {v:b|n|d|ϕ2} ->
-    closed_rty 0 (dom aset st) {v:b|n|d|ϕ1} ->
+    closed_rty 0 (dom st) {v:b|n|d|ϕ2} ->
+    closed_rty 0 (dom st) {v:b|n|d|ϕ1} ->
     (∀ e : tm, ({0;b∅;st}⟦{v:b|n|d|ϕ1}⟧) e → ({0;b∅;st}⟦{v:b|n|d|ϕ2}⟧) e) <->
       (forall (c: constant), [] ⊢t c ⋮t b -> ϕ1 b∅ st c -> ϕ2 b∅ st c).
 Proof.
@@ -300,8 +292,8 @@ Proof.
 Qed.
 
 Lemma rR_implies_underbase_simpl: forall st b n d ϕ1 ϕ2,
-    closed_rty 0 (dom aset st) [v:b|n|d|ϕ2] ->
-    closed_rty 0 (dom aset st) [v:b|n|d|ϕ1] ->
+    closed_rty 0 (dom st) [v:b|n|d|ϕ2] ->
+    closed_rty 0 (dom st) [v:b|n|d|ϕ1] ->
     (∀ e : tm, ({0;b∅;st}⟦[v:b|n|d|ϕ1]⟧) e → ({0;b∅;st}⟦[v:b|n|d|ϕ2]⟧) e) <->
       (forall (c: constant), [] ⊢t c ⋮t b -> ϕ2 b∅ st c -> ϕ1 b∅ st c).
 Proof.
@@ -315,8 +307,8 @@ Proof.
 Qed.
 
 Lemma rR_implies_under_iff_over: forall st b n d ϕ1 ϕ2,
-    closed_rty 0 (dom aset st) {v:b|n|d|ϕ1} ->
-    closed_rty 0 (dom aset st) {v:b|n|d|ϕ2} ->
+    closed_rty 0 (dom st) {v:b|n|d|ϕ1} ->
+    closed_rty 0 (dom st) {v:b|n|d|ϕ2} ->
     (∀ e : tm, ({0;b∅;st}⟦[v:b|n|d|ϕ2]⟧) e → ({0;b∅;st}⟦[v:b|n|d|ϕ1]⟧) e) <->
       (∀ e : tm, ({0;b∅;st}⟦{v:b|n|d|ϕ1}⟧) e → ({0;b∅;st}⟦{v:b|n|d|ϕ2}⟧) e).
 Proof.
@@ -352,8 +344,8 @@ Qed.
 
 Lemma inv_ctxrR2_oarr: forall Γ x st b n d ϕ1 ϕ2 τ1 τ2,
     x ∉ stale τ2 ∪ stale τ1 ∪ stale d ∪ stale Γ ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom _ st) (-:{v: b | n | d | ϕ1}⤑ τ1) ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom _ st) (-:{v: b | n | d | ϕ2}⤑ τ2) ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) (-:{v: b | n | d | ϕ1}⤑ τ1) ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) (-:{v: b | n | d | ϕ2}⤑ τ2) ->
     {st}⟦{v:b|n|d|ϕ2}⟧⊆⟦{v:b|n|d|ϕ1}⟧{Γ} ->
     {st}⟦τ1^r^ x⟧⊆⟦τ2^r^ x⟧{Γ ++ [(x, {v:b|n|d|ϕ2})] } ->
     {st}⟦-:{v: b | n | d | ϕ1}⤑ τ1⟧⊆⟦-:{v: b | n |  d | ϕ2}⤑ τ2⟧{Γ}.
@@ -384,8 +376,8 @@ Qed.
 
 Lemma inv_ctxrR2_arrarr: forall Γ x st τ11 τ12 τ21 τ22,
     x ∉ stale τ11 ∪ stale τ12 ∪ stale τ21 ∪ stale τ22 ∪ stale Γ ->
-    closed_rty 0 (ctxdom ⦑ Γ ⦒ ∪ dom _ st) (τ11 ⤑ τ12) ->
-    closed_rty 0 (ctxdom ⦑ Γ ⦒ ∪ dom _ st) (τ21 ⤑ τ22) ->
+    closed_rty 0 (ctxdom ⦑ Γ ⦒ ∪ dom st) (τ11 ⤑ τ12) ->
+    closed_rty 0 (ctxdom ⦑ Γ ⦒ ∪ dom st) (τ21 ⤑ τ22) ->
     {st}⟦τ21⟧⊆⟦τ11⟧{Γ} ->
     {st}⟦τ12⟧⊆⟦τ22⟧{Γ} ->
     is_arr τ21 -> is_arr τ11 ->
@@ -402,9 +394,9 @@ Proof.
   (* rewrite decide_True in H0; auto. *)
   (* constructor; auto. admit. admit. *)
   invclear H2; invclear H3; try auto_ty_exfalso.
-  - assert (closed_rty 0 ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom aset st) (τ11 ⤑ τ12)) as CT1.
+  - assert (closed_rty 0 ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom st) (τ11 ⤑ τ12)) as CT1.
     { rewrite closed_rty_destruct_arrarr. split; auto. split; auto. split; auto. refinement_solver. }
-    assert (closed_rty 0 ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom aset st) (τ21 ⤑ τ22)) as CT2.
+    assert (closed_rty 0 ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom st) (τ21 ⤑ τ22)) as CT2.
     { rewrite closed_rty_destruct_arrarr. split; auto. split; auto. split; auto. refinement_solver. }
     simpl in H0. simpl in H1.
     constructor; auto.

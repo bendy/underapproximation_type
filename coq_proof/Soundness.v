@@ -137,10 +137,24 @@ Proof.
 Qed.
 
 (** Soundness (also the fundamental theorem of the logical relation) *)
-Theorem soundness: forall (Γ: listctx rty) (e: tm) (τ: rty), Γ ⊢ e ⋮t τ -> {∅}⟦ τ ⟧{ Γ } e.
+Theorem fundamental_theorem: forall (Γ: listctx rty) (e: tm) (τ: rty), Γ ⊢ e ⋮t τ -> {∅}⟦ τ ⟧{ Γ } e.
 Proof.
   intros.
   assert (not_overbasety τ). apply rty_judgement_implies_wf in H; soundness_simp; auto.
   apply soundness_aux in H.
   eapply inv_ctxrR_implies_ctxrR; eauto.
+Qed.
+
+Corollary soundness:
+  forall (e: tm)
+         (B : base_ty)
+         (n : nat)
+         (d : aset)
+         (ϕ : refinement),
+    [ ] ⊢ e ⋮t [v:B|n|d|ϕ] ->
+    ∀ c : constant, [] ⊢t c ⋮v B → ϕ b∅ ∅ c → e ↪* c.
+Proof.
+  intros.
+  eapply fundamental_theorem in H; compute in H.
+  inversion H; subst; unfold rR in H2; intuition.
 Qed.

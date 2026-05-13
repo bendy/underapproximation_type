@@ -2,8 +2,10 @@ From stdpp Require Import mapset.
 From CT Require Import Atom.
 From CT Require Import Tactics.
 From CT Require Import CoreLang.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
+From Stdlib Require Import Logic.FunctionalExtensionality.
+From Stdlib Require Import Logic.PropExtensionality.
 
 Import CoreLang.
 
@@ -221,7 +223,7 @@ Ltac var_dec_solver :=
       match goal with
       | [H': a < b |- _ ] => rewrite (decide_True _ _ H') in H; auto
       | [H': ~ (a < b) |- _ ] => rewrite (decide_False _ _ H') in H; auto
-      | _ => destruct (nat_lt_dec a b); subst; simpl in H; simpl
+      | _ => destruct (Nat.lt_dec a b); subst; simpl in H; simpl
       end
   | [ |- context [ decide (?a = ?a) ] ] => rw_decide_true a a; auto
   | [ |- context [ decide (?a = ?b) ] ] =>
@@ -235,7 +237,7 @@ Ltac var_dec_solver :=
       match goal with
       | [H': a < b |- _ ] => rewrite (decide_True _ _ H'); auto
       | [H': ~ (a < b) |- _ ] => rewrite (decide_False _ _ H'); auto
-      | _ => destruct (nat_lt_dec a b); subst; simpl; simpl; var_dec_solver
+      | _ => destruct (Nat.lt_dec a b); subst; simpl; simpl; var_dec_solver
       end
   | _ => progress simpl
   end.
@@ -329,9 +331,6 @@ Proof.
   - destruct (classic (P x)); auto. exfalso. apply H. exists x; auto.
   - intro Hf. mydestr. eapply H; eauto.
 Qed.
-
-From Coq Require Import Logic.FunctionalExtensionality.
-From Coq Require Import Logic.PropExtensionality.
 
 (** Prop Extensionality *)
 Lemma prop_ex3 {A B C: Type}: forall (P Q: A -> B -> C -> Prop), (forall a b c, P a b c <-> Q a b c) -> P = Q.

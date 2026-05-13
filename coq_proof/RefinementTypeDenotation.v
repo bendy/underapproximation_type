@@ -1,27 +1,23 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
+
+From CT Require Import Atom.
+From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
 From CT Require Import SyntaxSugar.
 From CT Require Import RefinementType.
 From CT Require Import RefinementTypeTac.
 
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
-Import RefinementTypeTac.
-
 (** Type Denotation: *)
 Fixpoint rR (n: nat) (bst: bstate) (st: state) (τ: rty) (e: tm) : Prop :=
-  [] ⊢t e ⋮t ⌊ τ ⌋ /\ closed_rty n (dom _ st) τ /\
+  [] ⊢t e ⋮t ⌊ τ ⌋ /\ closed_rty n (dom st) τ /\
     match τ with
     | {v: B | _ | _ | ϕ} => exists (c: constant), [] ⊢t c ⋮v B /\ ϕ bst st c /\ e = c
     | [v: B | _ | _ | ϕ] => forall (c: constant), [] ⊢t c ⋮v B -> ϕ bst st c -> e ↪* c
@@ -104,13 +100,13 @@ Notation " '{' st '}⟦' τ '⟧' " := (fun e => rR 0 b∅ st τ e) (at level 20
 Notation " '⟦' τ '⟧' " := (fun e => rR 0 b∅ ∅ τ e) (at level 20, format "⟦ τ ⟧", τ constr).
 
 Lemma rR_regular1:
-  forall τ n bst st e, { n; bst; st }⟦ τ ⟧ e -> closed_rty n (dom _ st) τ /\ [] ⊢t e ⋮t ⌊ τ ⌋.
+  forall τ n bst st e, { n; bst; st }⟦ τ ⟧ e -> closed_rty n (dom st) τ /\ [] ⊢t e ⋮t ⌊ τ ⌋.
 Proof.
   induction τ; intros; invclear H; mydestr; subst; split; intros; auto.
 Qed.
 
 Lemma rR_regular2:
-  forall τ st e, { st }⟦ τ ⟧ e -> closed_rty 0 (dom _ st) τ /\ [] ⊢t e ⋮t ⌊ τ ⌋.
+  forall τ st e, { st }⟦ τ ⟧ e -> closed_rty 0 (dom st) τ /\ [] ⊢t e ⋮t ⌊ τ ⌋.
 Proof.
   intros. eapply rR_regular1; eauto.
 Qed.
@@ -118,6 +114,5 @@ Qed.
 Lemma rR_regular3:
   forall τ e, ⟦ τ ⟧ e -> (closed_rty 0 ∅ τ) /\ [] ⊢t e ⋮t ⌊ τ ⌋.
 Proof.
-  intros. eapply rR_regular2 in H. mydestr; split; auto.
-  closed_rty_solver.
+  intros. eapply rR_regular2 in H. mydestr; split; auto; try closed_rty_solver.
 Qed.

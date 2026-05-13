@@ -1,39 +1,34 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
+
+From CT Require Import Atom.
+From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
 From CT Require Import SyntaxSugar.
 From CT Require Import RefinementType.
 From CT Require Import RefinementTypeTac.
 From CT Require Import RefinementTypeDenotation.
 
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
-Import RefinementTypeTac.
-Import RefinementTypeDenotation.
-
 (** Type denotation under type context *)
 Inductive ctxrR: state -> listctx rty -> rty -> tm -> Prop :=
 | ctxrR_nil: forall st τ e, { st }⟦ τ ⟧ e -> ctxrR st [] τ e
 | ctxrR_cons_over: forall st (x: atom) b n d ϕ Γ τ (e: tm),
-    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ ->
-    ok_dctx (dom _ st) ((x, {v: b | n | d | ϕ}) :: Γ) ->
+    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ (dom st)) τ ->
+    ok_dctx (dom st) ((x, {v: b | n | d | ϕ}) :: Γ) ->
     ((x, TBase b) :: (⌊Γ⌋*)) ⊢t e ⋮t ⌊τ⌋ ->
      (forall (c_x: constant), {st}⟦ {v: b | n | d | ϕ} ⟧ c_x ->
                          ctxrR (<[ x := c_x ]> st) Γ τ ({x := c_x}t e)) ->
      ctxrR st ((x, {v: b | n | d | ϕ}) :: Γ) τ e
 | ctxrR_cons_under_base: forall st (x: atom) b n d ϕ τ Γ e,
-    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ ->
-    ok_dctx (dom _ st) ((x, [v: b | n | d | ϕ]) :: Γ) ->
+    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ (dom st)) τ ->
+    ok_dctx (dom st) ((x, [v: b | n | d | ϕ]) :: Γ) ->
     ((x, TBase b) :: (⌊Γ⌋*)) ⊢t e ⋮t ⌊τ⌋ ->
      (exists e_x_hat, {st}⟦ [v: b | n | d | ϕ] ⟧ e_x_hat /\
                    (forall e_x, {st}⟦ [v: b | n | d | ϕ] ⟧ e_x ->
@@ -42,8 +37,8 @@ Inductive ctxrR: state -> listctx rty -> rty -> tm -> Prop :=
      ctxrR st ((x, [v: b | n | d | ϕ]) :: Γ) τ e
 | ctxrR_cons_under_arr: forall st (x: atom) τ_x τ Γ e,
     is_arr τ_x ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ ->
-    ok_dctx (dom _ st) ((x, τ_x) :: Γ) ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom st)) τ ->
+    ok_dctx (dom st) ((x, τ_x) :: Γ) ->
     ((x, ⌊τ_x⌋ ) :: (⌊Γ⌋*)) ⊢t e ⋮t ⌊τ⌋ ->
      (exists e_x_hat, {st}⟦ τ_x ⟧ e_x_hat /\
                    (forall (e_x: value), {st}⟦ τ_x ⟧ e_x ->
@@ -55,7 +50,7 @@ Notation " '{' st '}⟦' τ '⟧{' Γ '}' " := (ctxrR st Γ τ) (at level 20, fo
 
 Lemma ctxrR_regular0:
   forall Γ τ st e, { st }⟦ τ ⟧{ Γ } e ->
-              closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ /\ ok_dctx (dom _ st) Γ.
+              closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom st)) τ /\ ok_dctx (dom st) Γ.
 Proof.
   induction Γ; simpl; intros; invclear H; simpl; auto; dec_solver2.
   - apply rR_regular2 in H0; mydestr. constructor; simpl; auto.
@@ -65,9 +60,9 @@ Qed.
 
 Lemma ctxrR_regular1:
   forall Γ τ st e, { st }⟦ τ ⟧{ Γ } e ->
-              (ok_dctx (dom _ st) Γ) /\
-                ctx_closed_rty (dom _ st) Γ /\
-                closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ.
+              (ok_dctx (dom st) Γ) /\
+                ctx_closed_rty (dom st) Γ /\
+                closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom st)) τ.
 Proof.
   intros. apply ctxrR_regular0 in H. mydestr.
   do 2 (split; auto). apply ok_dctx_regular2 in H0; mydestr; auto.
@@ -83,9 +78,9 @@ Qed.
 Lemma ctxrR_regular:
   forall Γ τ st e, { st }⟦ τ ⟧{ Γ } e ->
               ⌊ Γ ⌋* ⊢t e ⋮t ⌊ τ ⌋ /\
-                (ok_dctx (dom _ st) Γ) /\
-                ctx_closed_rty (dom _ st) Γ /\
-                closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ.
+                (ok_dctx (dom st) Γ) /\
+                ctx_closed_rty (dom st) Γ /\
+                closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom st)) τ.
 Proof.
   intros. split.
   - eapply ctxrR_regular2; eauto.
@@ -96,21 +91,21 @@ Qed.
 (** Subtype denotation under type context *)
 Inductive ctxrR2: state -> listctx rty -> rty -> rty -> Prop :=
 | ctxrR2_nil: forall st τ1 τ2,
-    closed_rty 0 (dom _ st) τ1 -> closed_rty 0 (dom _ st) τ2 ->
+    closed_rty 0 (dom st) τ1 -> closed_rty 0 (dom st) τ2 ->
     ⌊ τ1 ⌋ = ⌊ τ2 ⌋ ->
     (forall e, { st }⟦ τ1 ⟧ e -> { st }⟦ τ2 ⟧ e) ->
     ctxrR2 st [] τ1 τ2
 | ctxrR2_cons_over: forall st (x: atom) b n d ϕ Γ τ1 τ2,
-    ok_dctx (dom _ st) ((x, {v: b | n | d | ϕ}) :: Γ) ->
-    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ dom _ st) τ1 ->
-    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ dom _ st) τ2 ->
+    ok_dctx (dom st) ((x, {v: b | n | d | ϕ}) :: Γ) ->
+    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ dom st) τ1 ->
+    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ dom st) τ2 ->
     ⌊ τ1 ⌋ = ⌊ τ2 ⌋ ->
     (forall (c_x: constant), {st}⟦ {v: b | n | d | ϕ} ⟧ c_x -> ctxrR2 (<[ x := c_x ]> st) Γ τ1 τ2) ->
     ctxrR2 st ((x, {v: b | n | d | ϕ}) :: Γ) τ1 τ2
 | ctxrR2_cons_under_base: forall st (x: atom) b n d ϕ τ1 τ2 Γ,
-    ok_dctx (dom _ st) ((x, [v: b | n | d | ϕ]) :: Γ) ->
-    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ dom _ st) τ1 ->
-    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ dom _ st) τ2 ->
+    ok_dctx (dom st) ((x, [v: b | n | d | ϕ]) :: Γ) ->
+    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ dom st) τ1 ->
+    closed_rty 0 ({[x]} ∪ ctxdom ⦑Γ⦒ ∪ dom st) τ2 ->
     ⌊ τ1 ⌋ = ⌊ τ2 ⌋ ->
     (exists e_x_hat, {st}⟦ [v: b | n | d | ϕ] ⟧ e_x_hat /\
                   (forall e_x, {st}⟦ [v: b | n | d | ϕ] ⟧ e_x ->
@@ -118,9 +113,9 @@ Inductive ctxrR2: state -> listctx rty -> rty -> rty -> Prop :=
     ctxrR2 st ((x, [v: b | n | d | ϕ]) :: Γ) τ1 τ2
 | ctxrR2_cons_under_arr: forall st (x: atom) τ_x τ1 τ2 Γ,
     is_arr τ_x ->
-    ok_dctx (dom _ st) ((x, τ_x) :: Γ) ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom _ st) τ1 ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom _ st) τ2 ->
+    ok_dctx (dom st) ((x, τ_x) :: Γ) ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ1 ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ2 ->
     ⌊ τ1 ⌋ = ⌊ τ2 ⌋ ->
     (exists e_x_hat, {st}⟦ τ_x ⟧ e_x_hat /\
                   (forall e_x, {st}⟦ τ_x ⟧ e_x ->

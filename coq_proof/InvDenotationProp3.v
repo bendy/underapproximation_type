@@ -1,44 +1,32 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
 From stdpp Require Import fin_map_dom.
+
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
+
+From CT Require Import Atom.
+From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
 From CT Require Import SyntaxSugar.
 From CT Require Import RefinementType.
 From CT Require Import RefinementTypeTac.
+From CT Require Import TermOrdering.
 From CT Require Import RefinementTypeDenotation.
-From CT Require Import RefinementTypeDenotationTac.
 From CT Require Import RefinementTypeDenotationProp.
+From CT Require Import RefinementTypeDenotationTac.
+From CT Require Import WFCtxDenotation.
+From CT Require Import WFCtxDenotationProp.
 From CT Require Import InvDenotation.
 From CT Require Import InvDenotationProp1.
 From CT Require Import InvDenotationProp2.
-From CT Require Import TermOrdering.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
-
-Import Atom.
-Import CoreLang.
-Import CoreLangProp.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
-Import RefinementTypeTac.
-Import RefinementTypeDenotation.
-Import RefinementTypeDenotationTac.
-Import RefinementTypeDenotationProp.
-Import WFCtxDenotation.
-Import WFCtxDenotationProp.
-Import NamelessTactics.
-Import TermOrdering.
-Import InvDenotation.
-Import InvDenotationProp1.
-Import InvDenotationProp2.
 
 Global Hint Resolve mk_eq_constant_is_not_overbasety: core.
 Global Hint Resolve mk_eq_var_is_not_overbasety: core.
@@ -51,11 +39,10 @@ Global Hint Resolve is_arr_implies_not_overbasety: core.
 Global Hint Resolve under_not_overbasety: core.
 Global Hint Resolve is_arr_open_trans: core.
 
-
 Lemma wf_implies_ctxrR_tlete_ubase_better_drop
      : ∀ (Γ : list (atom * rty)) (st : state) (x : atom) (b : base_ty)
          (n : nat) (d : aset) (ϕ : refinement) (e_x e : tm) (τ : rty),
-    x ∉ stale e ∪ stale τ -> closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ ->
+    x ∉ stale e ∪ stale τ -> closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ ->
          wf_ctxrR st (Γ ++ [(x, [v:b|n|d|ϕ])])
          → not_overbasety τ
            → (⅋{st}⟦[v:b|n|d|ϕ]⟧{Γ}) e_x

@@ -1,13 +1,12 @@
 From stdpp Require Import mapset.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
 From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
 
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
+From CT Require Import Atom.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
 
 Inductive eval_op: biop -> constant -> constant -> constant -> Prop :=
 | eval_op_plus: forall (a b: nat), eval_op op_plus a b (a + b)

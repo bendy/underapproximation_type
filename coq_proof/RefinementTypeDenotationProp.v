@@ -1,33 +1,26 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
 From stdpp Require Import fin_map_dom.
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
+From Stdlib Require Import Logic.FunctionalExtensionality.
+
+From CT Require Import Atom.
+From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
 From CT Require Import SyntaxSugar.
 From CT Require Import RefinementType.
 From CT Require Import RefinementTypeTac.
+From CT Require Import TermOrdering.
 From CT Require Import RefinementTypeDenotation.
 From CT Require Import RefinementTypeDenotationTac.
-From CT Require Import TermOrdering.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
-
-Import Atom.
-Import CoreLang.
-Import CoreLangProp.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
-Import RefinementTypeTac.
-Import RefinementTypeDenotation.
-Import RefinementTypeDenotationTac.
-Import TermOrdering.
 
 Global Hint Constructors ok_dctx: core.
 
@@ -64,7 +57,7 @@ Global Hint Resolve is_arr_implies_not_overbasety: core.
 
 Lemma is_arr_simpl_rewrite: forall r a st (P: state -> tm -> Prop),
     is_arr r ->
-    closed_rty 0 (dom aset st) r ->
+    closed_rty 0 (dom st) r ->
     (∀ e_wf : tm, ({0;b∅;st}⟦r⟧) e_wf → ∃ v_wf : value, e_wf ↪* v_wf) ->
     (∃ e_x_hat : tm, ({0;b∅;st}⟦r⟧) e_x_hat
                      ∧ (∀ e_x : tm, ({0;b∅;st}⟦r⟧) e_x → ∀ v_x : value, e_x_hat ↪* v_x → P ({a↦v_x} st) e_x)) <->
@@ -93,7 +86,7 @@ Qed.
 
 Lemma is_arr_simpl_rewrite_value: forall r a st (P: state -> tm -> Prop),
     is_arr r ->
-    closed_rty 0 (dom aset st) r ->
+    closed_rty 0 (dom st) r ->
     (∀ e_wf : tm, ({0;b∅;st}⟦r⟧) e_wf → ∃ v_wf : value, e_wf ↪* v_wf) ->
     (∃ e_x_hat : tm, ({0;b∅;st}⟦r⟧) e_x_hat
                      ∧ (∀ e_x : value, ({0;b∅;st}⟦r⟧) e_x → ∀ v_x : value, e_x_hat ↪* v_x → P ({a↦v_x} st) e_x)) <->
@@ -233,6 +226,7 @@ Proof.
   intros. unfold refinement_subst. unfold refinement_open. unfold state_subst.
   apply prop_ex3. intros.
   dec_solver2. my_simplify_map_eq3.
+  rewrite decide_True by reflexivity.
   apply H0. intros. my_simplify_map_eq3.
 Qed.
 
@@ -279,8 +273,6 @@ Proof.
   eapply bst_eq_trans; eauto.
 Qed.
 
-From Coq Require Import Logic.FunctionalExtensionality.
-
 Lemma bstate_insert_push: forall m (c c_x: constant) bst, (<b[S m:=c]> (<b[↦c_x]> bst)) = (<b[↦c_x]> (<b[m:=c]> bst)).
 Proof.
   unfold bstate_push; unfold bstate_insert; intros.
@@ -311,7 +303,7 @@ Ltac inv_rd_simpl0 :=
 
 Lemma rR_open_trans': forall τ m bst bst' st (c: constant) e,
     bst_eq (S m) (<b[m:=c]> bst) bst' ->
-    (closed_rty (S m) (dom aset st) τ /\ ({m;bst;st}⟦{m ~r> c} τ⟧) e) <-> ({S m;bst';st}⟦τ⟧) e.
+    (closed_rty (S m) (dom st) τ /\ ({m;bst;st}⟦{m ~r> c} τ⟧) e) <-> ({S m;bst';st}⟦τ⟧) e.
 Proof.
   induction τ; split; intros; mydestr.
   - invclear H1; mydestr. do 2 (split; auto).
@@ -362,7 +354,7 @@ Proof.
 Qed.
 
 Lemma rR_open_trans_empty: forall τ st (c: constant) e,
-    closed_rty 1 (dom aset st) τ ->
+    closed_rty 1 (dom st) τ ->
     ({0;b∅;st}⟦τ ^r^ c⟧) e -> {1;<b[↦c]> b∅;st}⟦τ⟧ e.
 Proof.
   intros. rewrite <- rR_open_trans'; eauto.
@@ -421,7 +413,7 @@ Qed.
 Global Hint Resolve lc_riv: core.
 
 Lemma riv_in_any_under: ∀ (τ : rty) (bst : bstate) (n : nat) (st : state),
-    is_arr τ → closed_rty n (dom aset st) τ → ({n;bst;st}⟦τ⟧) (riv τ).
+    is_arr τ → closed_rty n (dom st) τ → ({n;bst;st}⟦τ⟧) (riv τ).
 Proof.
   intros. destruct τ; auto_ty_exfalso.
   - apply random_inhabitant_in_any_under; refinement_solver7.
@@ -464,9 +456,9 @@ Qed.
 Lemma state_subst_implies_rty_subst_eq2_rR
   : ∀ (a v: atom) st bst (c_x : constant)
       (k : nat) (b : base_ty) m (n : nat) (d : aset) (ϕ : refinement) e,
-    (closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> {a := c_x }v v} [v:b|n|d|ϕ]) /\
+    (closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> {a := c_x }v v} [v:b|n|d|ϕ]) /\
        {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> v} [v:b|n|d|ϕ]⟧ e) <->
-      (closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> v} [v:b|n|d|ϕ]) /\
+      (closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> v} [v:b|n|d|ϕ]) /\
          {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> {a := c_x }v v} [v:b|n|d|ϕ] ⟧ e).
 Proof.
   split; intros; mydestr.
@@ -484,12 +476,12 @@ Qed.
 Lemma state_subst_implies_rty_subst_eq2_rR_forward
   : ∀ (a v: atom) st bst (c_x : constant)
       (k : nat) (b : base_ty) m (n : nat) (d : aset) (ϕ : refinement) e,
-    closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> {a := c_x }v v} [v:b|n|d|ϕ]) ->
+    closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> {a := c_x }v v} [v:b|n|d|ϕ]) ->
     {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> v} [v:b|n|d|ϕ]⟧ e ->
     {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> {a := c_x }v v} [v:b|n|d|ϕ] ⟧ e.
 Proof.
   intros.
-  assert (closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> {a := c_x }v v} [v:b|n|d|ϕ]) /\
+  assert (closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> {a := c_x }v v} [v:b|n|d|ϕ]) /\
          {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> v} [v:b|n|d|ϕ]⟧ e); auto.
   rewrite state_subst_implies_rty_subst_eq2_rR in H1; mydestr; auto.
 Qed.
@@ -497,18 +489,18 @@ Qed.
 Lemma state_subst_implies_rty_subst_eq2_rR_backward
   : ∀ (a v: atom) st bst (c_x : constant)
       (k : nat) (b : base_ty) m (n : nat) (d : aset) (ϕ : refinement) e,
-    closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> v} [v:b|n|d|ϕ]) ->
+    closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> v} [v:b|n|d|ϕ]) ->
     {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> {a := c_x }v v} [v:b|n|d|ϕ] ⟧ e ->
     {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> v} [v:b|n|d|ϕ]⟧ e.
 Proof.
   intros.
-  assert (closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> v} [v:b|n|d|ϕ]) /\
+  assert (closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> v} [v:b|n|d|ϕ]) /\
          {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> {a := c_x }v v} [v:b|n|d|ϕ] ⟧ e); auto.
   rewrite <- state_subst_implies_rty_subst_eq2_rR in H1; mydestr; auto.
 Qed.
 
 Lemma state_insert_include_a: forall (a: atom) (st: state) (c_x: constant),
-    a ∈ dom aset (<[a:=c_x]> st).
+    a ∈ dom  (<[a:=c_x]> st).
 Proof.
   intros. rewrite dom_insert_simp; auto. set_solver.
 Qed.
@@ -751,7 +743,7 @@ Lemma rR_mk_eq_constant: forall c, ({0;b∅;∅}⟦mk_eq_constant c⟧) c.
 Proof.
   unfold mk_eq_constant. intros. simpl.
   constructor; auto. constructor; auto.
-  - repeat (constructor; auto). fast_set_solver.
+  - repeat (constructor; auto); try fast_set_solver.
   - intros; subst; auto.
 Qed.
 
@@ -761,7 +753,7 @@ Lemma rR_mk_under_bot_terr: forall b, ({0;b∅;∅}⟦mk_under_bot b⟧) terr.
 Proof.
   unfold mk_under_bot. intros. simpl.
   constructor; auto. constructor; auto.
-  - repeat (constructor; auto). fast_set_solver.
+  - repeat (constructor; auto); try fast_set_solver.
   - intros; subst; auto. invclear H0.
 Qed.
 
@@ -832,7 +824,7 @@ Qed.
 Global Hint Resolve closed_rty_implies_bound_plus1: core.
 
 Lemma rR_implies_bound_plus1: forall τ m bst st e,
-    ({m;bst;st}⟦τ⟧) e <-> ({S m;bst;st}⟦τ⟧ e /\ closed_rty m (dom aset st) τ).
+    ({m;bst;st}⟦τ⟧) e <-> ({S m;bst;st}⟦τ⟧ e /\ closed_rty m (dom  st) τ).
 Proof.
   induction τ; split; intros; auto; simpl in H; mydestr; subst.
   - do 3 (constructor; eauto).
@@ -845,7 +837,7 @@ Proof.
     apply H3 in H5; auto. auto_dclosed_rty. rewrite IHτ; split; auto.
   - do 3 (constructor; eauto). eexists; split; eauto. intros.
     auto_dclosed_rty.
-    assert (({S m;bst;st}⟦τ1⟧) v_x /\ closed_rty m (dom aset st) τ1) as Hz by auto.
+    assert (({S m;bst;st}⟦τ1⟧) v_x /\ closed_rty m (dom  st) τ1) as Hz by auto.
     rewrite <- IHτ1 in Hz. auto_under v_x. rewrite IHτ2 in H2; mydestr; auto.
   - do 2 (constructor; eauto). eexists; split; eauto. intros.
     auto_dclosed_rty. rewrite IHτ1 in H4. mydestr. auto_under v_x.
@@ -854,9 +846,9 @@ Qed.
 
 Lemma state_subst_implies_rty_subst_rR_all_vc
   : ∀ τ (a: atom) m st bst (c_x : constant) (k : nat) e,
-    (closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> c_x} τ) /\
+    (closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> c_x} τ) /\
        {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> a} τ⟧ e) <->
-    (closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> a} τ) /\
+    (closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> a} τ) /\
        {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> c_x} τ ⟧ e).
 Proof.
   induction τ; split; intros; mydestr.
@@ -896,22 +888,22 @@ Qed.
 
 Lemma state_subst_implies_rty_subst_rR_all_v_to_c
   : ∀ τ (a: atom) m st bst (c_x : constant) (k : nat) e,
-    closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> c_x} τ) ->
+    closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> c_x} τ) ->
     {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> a} τ⟧ e ->
     {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> c_x} τ ⟧ e.
 Proof.
-  intros. assert (closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> c_x} τ) /\
+  intros. assert (closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> c_x} τ) /\
        {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> a} τ⟧ e); auto.
   rewrite state_subst_implies_rty_subst_rR_all_vc in H1; mydestr; auto.
 Qed.
 
 Lemma state_subst_implies_rty_subst_rR_all_c_to_v
   : ∀ τ (a: atom) m st bst (c_x : constant) (k : nat) e,
-    closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> a} τ) ->
+    closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> a} τ) ->
     {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> c_x} τ⟧ e ->
     {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> a} τ ⟧ e.
 Proof.
-  intros. assert (closed_rty m (dom aset (<[a:=c_x]> st)) ({k ~r> a} τ) /\
+  intros. assert (closed_rty m (dom  (<[a:=c_x]> st)) ({k ~r> a} τ) /\
        {m;bst;(<[a:=c_x]> st)}⟦ {k ~r> c_x} τ⟧ e); auto.
   rewrite <- state_subst_implies_rty_subst_rR_all_vc in H1; mydestr; auto.
 Qed.
@@ -929,9 +921,6 @@ Lemma unfold_rty_ubase: forall B n d ϕ k v,
 Proof.
   intros; auto.
 Qed.
-
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
 
 Lemma wf_implies_base_phi_sat: forall m bst st b1 n1 d1 ϕ1 (c2: constant),
   (∀ e_wf : tm, ({m;bst;st}⟦[v:b1|n1|d1|ϕ1]⟧) e_wf → ∃ v_wf : value, e_wf ↪* v_wf) ->

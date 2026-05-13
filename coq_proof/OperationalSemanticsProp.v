@@ -1,15 +1,12 @@
 From stdpp Require Import mapset.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
 From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
 From CT Require Import OperationalSemantics.
-
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import OperationalSemantics.
+From CT Require Import Atom.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
 
 (** the step-indexed small step operational semantics *)
 Inductive multistep_length : tm -> tm -> nat -> Prop :=

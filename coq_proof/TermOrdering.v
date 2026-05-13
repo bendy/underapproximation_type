@@ -1,23 +1,24 @@
 From stdpp Require Import mapset.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
+From CT Require Import Atom.
 From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
+From CT Require Import ListCtx.
 From CT Require Import SyntaxSugar.
 
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import ListCtx.
-Import SyntaxSugar.
-
-(** * We define a patial order over the well-typed terms which is derived from the values they can reduced to. It works similar with the "instantiation" in the proof of the normalization of STLC: https://softwarefoundations.cis.upenn.edu/plf-current/Norm.html#instantiation However, our language has randomness, thus a term can reduce to multiple vaules, thus we build a patial order relation. *)
+(** * We define a patial order over the well-typed terms which is
+derived from the values they can reduced to. It works similar with the
+"instantiation" in the proof of the normalization of STLC:
+https://softwarefoundations.cis.upenn.edu/plf-current/Norm.html#instantiation
+However, our language has randomness, thus a term can reduce to
+multiple vaules, thus we build a patial order relation. *)
 
 Definition env := listctx value.
 Fixpoint tm_msubst (ss:env) (t:tm) : tm :=
@@ -1563,10 +1564,8 @@ Global Hint Resolve eval_op_under_bound_tm_reduction_sepc': core.
 Lemma eval_op_under_bound_tm_tyable: forall (op: biop) (a: nat) (b: nat),
     [] ⊢t eval_op_under_bound_tm op a b ⋮t ret_ty_of_op op.
 Proof.
-  destruct op; simpl; intros; eauto.
-  - do 2 constructor; auto.
-  - do 2 constructor; auto.
-  - do 2 constructor; auto.
+  destruct op; simpl; intros; eauto;
+    try (do 2 constructor; auto).
 Qed.
 
 Global Hint Resolve eval_op_under_bound_tm_tyable: core.

@@ -1,30 +1,24 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
 From stdpp Require Import fin_map_dom.
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
+
+From CT Require Import Atom.
+From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
 From CT Require Import SyntaxSugar.
 From CT Require Import RefinementType.
 From CT Require Import RefinementTypeTac.
-From CT Require Import RefinementTypeDenotation.
 From CT Require Import TermOrdering.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
-
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
-Import RefinementTypeTac.
-Import RefinementTypeDenotation.
-Import TermOrdering.
+From CT Require Import RefinementTypeDenotation.
 
 Lemma refinement_exclude_const: forall b (ϕ: refinement),
     (∀ c: constant, [] ⊢t c ⋮v b → ~ ϕ b∅ ∅ c) \/ (exists c: constant, [] ⊢t c ⋮v b /\ ϕ b∅ ∅ c).
@@ -44,7 +38,7 @@ Qed.
 
 Lemma terr_inhabitant_iff_false_phi: forall n1 n2 bst st (d: aset) b (ϕ: refinement),
     {n1; bst; st}⟦ [v: b | n2 | d | ϕ ] ⟧ terr <->
-      (closed_rty n1 (dom aset st) [v:b|n2|d|ϕ] /\ forall c: constant, [] ⊢t c ⋮v b → ~ ϕ bst st c).
+      (closed_rty n1 (dom st) [v:b|n2|d|ϕ] /\ forall c: constant, [] ⊢t c ⋮v b → ~ ϕ bst st c).
 Proof.
   split; intros.
   - invclear H. mydestr; subst. rewrite terr_reduction_iff_false_phi in H1; auto.
@@ -586,7 +580,7 @@ Ltac rR_shadow_update_st_tac :=
     end.
 
 Lemma rR_shadow_update_st: forall τ n st,
-    closed_rty n (dom aset st) τ ->
+    closed_rty n (dom st) τ ->
     (forall bst (a: atom) (c: value) e, a ∉ (rty_fv τ) ->
                                    ({n; bst; { a ↦ c } st}⟦τ⟧) e <-> ({n; bst; st}⟦τ⟧) e
     ).
@@ -613,7 +607,7 @@ Proof.
 Qed.
 
 Lemma rR_shadow_update_st_c: forall τ n st,
-    closed_rty n (dom aset st) τ ->
+    closed_rty n (dom st) τ ->
     (forall bst (a: atom) (c: constant) e, a ∉ (rty_fv τ) ->
                                       ({n; bst; <[a:=c]> st}⟦τ⟧) e <-> ({n; bst; st}⟦τ⟧) e
     ).
@@ -622,7 +616,7 @@ Proof.
 Qed.
 
 Lemma lc_rR_shadow_update_st: forall τ st (a: atom) c e,
-    closed_rty 0 (dom aset st) τ -> a ∉ (rty_fv τ) ->
+    closed_rty 0 (dom st) τ -> a ∉ (rty_fv τ) ->
     ({ { a ↦ c } st}⟦τ⟧) e <-> ({st}⟦τ⟧) e.
 Proof.
   split; intros.
@@ -631,7 +625,7 @@ Proof.
 Qed.
 
 Lemma lc_rR_shadow_update_st_c: forall τ st (a: atom) c e,
-    closed_rty 0 (dom aset st) τ -> a ∉ (rty_fv τ) ->
+    closed_rty 0 (dom st) τ -> a ∉ (rty_fv τ) ->
     ({ <[a:=c]> st}⟦τ⟧) e <-> ({st}⟦τ⟧) e.
 Proof.
   intros. eapply lc_rR_shadow_update_st with (c:=c) in H; eauto.
@@ -652,7 +646,7 @@ Qed.
 Ltac amap_solver1 Hsta :=
   repeat match goal with
     | [|- <[?a:=_]> (<[?b:=_]> ?st) = <[?b:=_]> (<[?a:=_]> ?st)] =>
-        setoid_rewrite (insert_commute st a b); auto; try fast_set_solver
+        setoid_rewrite (insert_insert_ne st a b); auto; try fast_set_solver
     | [H: ?st !! ?a = None |- context [<[?b:=?c0]> ?st !! ?a ] ] =>
         setoid_rewrite (subst_insert_lookup_neq_None a b c0); auto; try fast_set_solver
     | [H: ?st !! ?a = Some ?c1 |- context [<[?b:=?c0]> ?st !! ?a ] ] =>
@@ -672,14 +666,14 @@ Proof.
 Qed.
 
 Lemma insert_constant_in_st: forall (v_x: constant) (a: atom) (st: state),
-    a ∉ (dom aset st) -> (dom aset (({a↦v_x}) st)) ≡ ({[a]} ∪ dom aset st).
+    a ∉ (dom st) -> (dom (({a↦v_x}) st)) ≡ ({[a]} ∪ dom st).
 Proof.
   intros; simpl; auto. my_simplify_map_eq2.
 Qed.
 
 Lemma insert_vfvar_in_st: forall (v_x: atom) (a: atom) (st: state),
-    v_x ∈ dom aset st -> a ∉ (dom aset st) ->
-    (dom aset (({a↦v_x}) st)) ≡ ({[a]} ∪ dom aset st).
+    v_x ∈ dom st -> a ∉ (dom st) ->
+    (dom (({a↦v_x}) st)) ≡ ({[a]} ∪ dom st).
 Proof.
   intros; simpl; auto.
   - simpl in H. my_simplify_map_eq2.
@@ -1026,8 +1020,8 @@ Qed.
 
 Lemma denotation_st_update_iff_subst:
   forall τ (z: atom) (c: constant) n bst (st: state) e,
-    z ∉ (dom aset st) ->
-    ({n;bst;<[z:=c]> st}⟦τ⟧ e) <-> (closed_rty n ({[z]} ∪ dom aset st) τ /\ {n;bst;st}⟦({z:=c}r) τ⟧ e).
+    z ∉ (dom st) ->
+    ({n;bst;<[z:=c]> st}⟦τ⟧ e) <-> (closed_rty n ({[z]} ∪ dom st) τ /\ {n;bst;st}⟦({z:=c}r) τ⟧ e).
 Proof.
   induction τ; split; simpl; intros; mydestr; subst.
   - do 2 (split; denotation_simp; auto). split; auto.
@@ -1081,10 +1075,10 @@ Lemma state_insert_insert_neq: forall (a b: atom) (c_a: constant) (v_b: value) (
     {a ↦ c_a} ({b ↦ v_b} st) = {b ↦ v_b} ({a ↦ c_a} st).
 Proof.
   intros. destruct v_b; simpl; auto.
-  - setoid_rewrite insert_commute at 1; auto.
+  - setoid_rewrite insert_insert_ne at 1; auto.
   - assert (a <> atom) by fast_set_solver. my_simplify_map_eq3.
     destruct (st !! atom) eqn:Hst; my_simplify_map_eq3.
-    setoid_rewrite insert_commute at 1; auto.
+    setoid_rewrite insert_insert_ne at 1; auto.
 Qed.
 
 Lemma state_insert_insert_neq_better: forall (a b: atom) (c_a: constant) (v_b: value) (st: state),
@@ -1193,7 +1187,7 @@ Global Hint Resolve is_arr_implies_not_overbasety: core.
 
 Lemma random_inhabitant_in_any_under: ∀ (τ: rty) (bst : bstate) n st,
     not_overbasety τ ->
-    closed_rty n (dom _ st) τ ->
+    closed_rty n (dom st) τ ->
     ({n;bst;st}⟦τ⟧) (random_inhabitant τ).
 Proof.
   induction τ; intros; invclear H; mydestr.

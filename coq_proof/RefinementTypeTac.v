@@ -1,26 +1,22 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
-From CT Require Import CoreLangProp.
-From CT Require Import OperationalSemanticsProp.
-From CT Require Import BasicTypingProp.
-From CT Require Import SyntaxSugar.
-From CT Require Import RefinementType.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
 
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
+From CT Require Import Atom.
+From CT Require Import CoreLang.
+From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
+From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
+From CT Require Import BasicTypingProp.
+From CT Require Import RefinementType.
 
 Lemma dom_insert_simp: forall (a: atom) (c_x: constant) (st: state),
-    (dom aset (<[a:=c_x]> st)) = {[a]} ∪ dom aset st.
+    (dom (D:= aset) (<[a:=c_x]> st)) = {[a]} ∪ dom (D:= aset) st.
 Proof.
   intros. my_set_solver.
 Qed.
@@ -36,9 +32,9 @@ Ltac my_simplify_map_eq1 :=
       | [|- Some _ = <[_:=_]> ?m !! ?x ] => setoid_rewrite lookup_insert_ne; simplify_map_eq; auto
       | [H: <[_:=_]> ?m !! ?x = Some _ |- ?m !! ?x = Some _] => setoid_rewrite lookup_insert_ne in H; auto; fast_set_solver
       | [H: Some _ = <[_:=_]> ?m !! ?x |- Some _ = ?m !! ?x ] => setoid_rewrite lookup_insert_ne in H; auto; fast_set_solver
-      | [H: context [ dom aset (<[?a:=?c_x]> ?st) ] |- _ ] =>
+      | [H: context [ dom (D := aset) (<[?a:=?c_x]> ?st) ] |- _ ] =>
           setoid_rewrite (dom_insert_simp a c_x st) in H
-      | [ |- context [ dom aset (<[?a:=?c_x]> ?st) ]] =>
+      | [ |- context [ dom (D := aset) (<[?a:=?c_x]> ?st) ]] =>
           setoid_rewrite (dom_insert_simp a c_x st)
       end || (simplify_map_eq; fast_set_solver)).
 
@@ -51,14 +47,14 @@ Ltac my_simplify_map_eq2 :=
           | [|- context [<[?b:=?c0]> ?st !! ?b ] ] => setoid_rewrite lookup_insert
           | [H: context [<[?b:=?c0]> ?st !! ?b ] |- _ ] => setoid_rewrite lookup_insert in H
           | [H: ?st !! ?x = Some _ |- context [?st !! ?x]] => setoid_rewrite H
-          | [H: ?x ∈ dom _ ?st |- context [?st !! ?x]] =>
+          | [H: ?x ∈ dom ?st |- context [?st !! ?x]] =>
               assert (exists c, st !! x = Some c) as Htmp by
                 (destruct (st !! x) eqn: HH; eauto;
                  setoid_rewrite <- not_elem_of_dom in HH; set_solver); mydestr
           | [H': ?a ∉ dom _ ?st |- context [?st !! ?a]] =>
               assert (st !! a = None) as Htmp by (apply not_elem_of_dom; fast_set_solver);
               rewrite Htmp; try clear Htmp
-          | [H': ?a ∉ dom _ ?st, H: context [?st !! ?a] |- _ ] =>
+          | [H': ?a ∉ dom ?st, H: context [?st !! ?a] |- _ ] =>
               assert (st !! a = None) as Htmp by (apply not_elem_of_dom; fast_set_solver);
               rewrite Htmp in H; try clear Htmp
           end || my_simplify_map_eq1).
@@ -116,8 +112,8 @@ Ltac refinement_simp1 :=
     | [H: context [ rty_fv (-:{v: _ | _ | _ | _}⤑ _) ] |- _ ] => simpl in H
     | [H: context [ rty_fv (_ ⤑ _) ] |- _ ] => simpl in H
     | [H: ¬ not_overbasety _ |- _] => apply inv_neg_not_overbasety in H; mydestr; subst
-    | [H: context [ dom aset ∅ ] |- _ ] =>
-        assert (dom aset (∅: state) = ∅) as Htmp by my_simplify_map_eq;
+    | [H: context [ dom (D := aset) ∅ ] |- _ ] =>
+        assert (dom (D := aset) (∅: state) = ∅) as Htmp by my_simplify_map_eq;
         setoid_rewrite Htmp in H; try clear Htmp
     | [H: lc_rty_idx 0 [v:_|?n|_|_] |- _ ] =>
         match n with
@@ -139,7 +135,7 @@ Proof.
 Qed.
 
 Lemma state_insert_subseteq_dom: forall (st: state) a v,
-    dom aset st ⊆ dom aset (({a↦v}) st).
+    dom (D := aset) st ⊆ dom (D := aset) (({a↦v}) st).
 Proof.
   intros. destruct v; simpl; my_simplify_map_eq3.
   - destruct (st !! atom); my_simplify_map_eq3.
@@ -148,7 +144,7 @@ Qed.
 Global Hint Resolve state_insert_subseteq_dom: core.
 
 Lemma dom_subseteq_state_insert: forall (st: state) a v,
-    dom aset (({a↦v}) st) ⊆ {[a]} ∪ dom aset st.
+    dom (D := aset) (({a↦v}) st) ⊆ {[a]} ∪ dom (D := aset) st.
 Proof.
   intros. destruct v; simpl; my_simplify_map_eq3.
   - destruct (st !! atom); my_simplify_map_eq3.

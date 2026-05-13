@@ -1,11 +1,13 @@
 From stdpp Require Import stringmap mapset.
+From Stdlib Require Import Unicode.Utf8.
+From Stdlib Require Import String.
 
-(** We use the string as variables in the core langauge *)
+(** We use strings for variable names in the core langauge *)
 Definition atom := string.
 Definition amap := stringmap.
 Definition aset := stringset.
 
-(** The Stale will gather all free variables in type context, values, terms... *)
+(** The Stale typeclass gathers all free variables in type context, values, terms... *)
 Class Stale {D} A := stale : A -> D.
 
 Definition fv_of_set (s: aset): atom := fresh_string_of_set "x" s.
@@ -13,10 +15,6 @@ Lemma fv_of_set_fresh (s: aset) : (fv_of_set s) ∉ s.
 Proof.
   apply fresh_string_of_set_fresh.
 Qed.
-
-From Coq Require Import Unicode.Utf8.
-
-Notation "我" := 1.
 
 Definition atom_dec: ∀ s1 s2 : atom, {s1 = s2} + {s1 ≠ s2} := string_dec.
 Definition atom_eqb: atom → atom → bool := String.eqb.

@@ -1,46 +1,33 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
 From stdpp Require Import fin_map_dom.
+
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
+
+From CT Require Import Atom.
+From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
 From CT Require Import SyntaxSugar.
 From CT Require Import RefinementType.
 From CT Require Import RefinementTypeTac.
+From CT Require Import TermOrdering.
 From CT Require Import RefinementTypeDenotation.
-From CT Require Import RefinementTypeDenotationTac.
 From CT Require Import RefinementTypeDenotationProp.
+From CT Require Import RefinementTypeDenotationTac.
+From CT Require Import WFCtxDenotation.
+From CT Require Import WFCtxDenotationProp.
 From CT Require Import InvDenotation.
 From CT Require Import InvDenotationProp1.
 From CT Require Import InvDenotationProp2.
 From CT Require Import InvDenotationProp3.
-From CT Require Import TermOrdering.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
-
-Import Atom.
-Import CoreLang.
-Import CoreLangProp.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
-Import RefinementTypeTac.
-Import RefinementTypeDenotation.
-Import RefinementTypeDenotationTac.
-Import RefinementTypeDenotationProp.
-Import WFCtxDenotation.
-Import WFCtxDenotationProp.
-Import NamelessTactics.
-Import TermOrdering.
-Import InvDenotation.
-Import InvDenotationProp1.
-Import InvDenotationProp2.
-Import InvDenotationProp3.
 
 Global Hint Resolve mk_eq_constant_is_not_overbasety: core.
 Global Hint Resolve mk_eq_var_is_not_overbasety: core.
@@ -54,7 +41,7 @@ Global Hint Resolve under_not_overbasety: core.
 
 Lemma fix_rR_aux_c: forall st b n d ϕ τ e,
     [] ⊢t vfix (TBase b ⤍ ⌊τ⌋) (vlam b e) ⋮v (TBase b ⤍ ⌊τ⌋) ->
-    closed_rty 0 (dom aset st) (-:{v: b | n | d | ϕ}⤑ τ) ->
+    closed_rty 0 (dom st) (-:{v: b | n | d | ϕ}⤑ τ) ->
     forall (c: constant),
     {0;b∅;st}⟦{v: b | n | d | ϕ}⟧ c ->
     (forall (c_x: constant),
@@ -103,7 +90,7 @@ Proof.
 Qed.
 
 Lemma fix_rR: forall τ st b n d ϕ e,
-    closed_rty 0 (dom aset st) (-:{v: b | n | d | ϕ}⤑ τ) ->
+    closed_rty 0 (dom st) (-:{v: b | n | d | ϕ}⤑ τ) ->
     {0;b∅;st}⟦-:{v: b | n | d | ϕ}⤑ (-:{v: b | S n | d | ≻≻ ϕ}⤑ τ) ⤑ τ⟧ (vlam b (vlam (b ⤍ ⌊τ⌋) e)) ->
     {0;b∅;st}⟦-:{v: b | n | d | ϕ}⤑ τ⟧ (vfix (b ⤍ ⌊τ⌋) (vlam b e)).
 Proof.
@@ -131,7 +118,7 @@ Qed.
 
 Lemma wf_ctxrR_implies_fix: forall Γ st b d ϕ τ e,
   wf_ctxrR st Γ ->
-  closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) (-:{v: b | 0 | d | ϕ}⤑ τ) ->
+  closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) (-:{v: b | 0 | d | ϕ}⤑ τ) ->
   (⅋{st}⟦-:{v: b | 0 | d | ϕ}⤑ (-:{v: b | 1 | d | ≻≻ ϕ}⤑ τ) ⤑ τ⟧{Γ}) (vlam b (vlam (b ⤍ ⌊τ⌋) e)) ->
   (⅋{st}⟦-:{v: b | 0 | d | ϕ}⤑ τ⟧{Γ}) (vfix (b ⤍ ⌊τ⌋) (vlam b e)).
 Proof.
@@ -239,7 +226,7 @@ Global Hint Resolve rR_implies_no_free_value: core.
 
 Lemma inv_rRctx_letapp_arrarr: forall Γ st (τ: rty) x τ2 τ_x (v1 v2: value) e,
     x ∉ fv_tm e ∪ rty_fv τ -> not_overbasety τ -> not_overbasety τ_x -> is_arr τ2 ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ ->
     wf_ctxrR st (Γ ++ [(x, τ_x)]) ->
     (⅋{st}⟦τ2 ⤑ τ_x⟧{Γ}) v1 ->
     (⅋{st}⟦τ2⟧{Γ}) v2 ->
@@ -247,7 +234,7 @@ Lemma inv_rRctx_letapp_arrarr: forall Γ st (τ: rty) x τ2 τ_x (v1 v2: value) 
     ⅋{st}⟦τ⟧{Γ ++ [(x, τ_x)] } (tletapp v1 v2 e).
 Proof.
   induction Γ; intros. listctx_set_simpl. invclear H5. invclear H6. eapply rR_letapp_arr; eauto.
-  mydestr. assert (a ∉ dom aset st ∪ ctxdom Γ ∪ {[x]}) as Ha.
+  mydestr. assert (a ∉ dom st ∪ ctxdom Γ ∪ {[x]}) as Ha.
   { inv_rd_simpl0. apply wf_ctxrR_regular1 in H4; mydestr. refinement_solver. }
   assert (((a, ⌊ r ⌋) :: ⌊Γ ++ [(x, τ_x)]⌋*) ⊢t tletapp v1 v2 e ⋮t ⌊τ⌋) as HT.
           { denotation_simp.
@@ -280,7 +267,7 @@ Qed.
 
 Lemma inv_rRctx_matchb_true: forall Γ st (τ: rty) (v: value) e1 e2,
     not_overbasety τ ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ ->
     wf_ctxrR st Γ ->
     (⅋{st}⟦mk_eq_constant true⟧{Γ}) v ->
     (⅋{st}⟦τ⟧{Γ}) e1 ->
@@ -291,7 +278,7 @@ Proof.
   { RD_simp2. apply rR_mk_eq_constant_bool in H3; subst. eapply termR_perserve_rR; eauto.
     refinement_solver. apply termR_tmatchb_true; auto. refinement_solver. }
   mydestr.
-  assert (a ∉ dom aset st ∪ ctxdom Γ) as Ha. {
+  assert (a ∉ dom st ∪ ctxdom Γ) as Ha. {
     inv_rd_simpl0. apply wf_ctxrR_regular1 in H1; mydestr. refinement_solver. }
   assert (((a, ⌊ r ⌋) :: ⌊Γ⌋*) ⊢t (tmatchb v e1 e2) ⋮t ⌊τ⌋) as HT by inv_rd_simpl1.
   RD_simp2; constructor; auto.
@@ -312,7 +299,7 @@ Qed.
 
 Lemma inv_rRctx_matchb_false: forall Γ st (τ: rty) (v: value) e1 e2,
     not_overbasety τ ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ ->
     wf_ctxrR st Γ ->
     (⅋{st}⟦mk_eq_constant false⟧{Γ}) v ->
     (⅋{st}⟦τ⟧{Γ}) e2 ->
@@ -323,7 +310,7 @@ Proof.
   { RD_simp2. apply rR_mk_eq_constant_bool in H3; subst. eapply termR_perserve_rR; eauto.
     refinement_solver. apply termR_tmatchb_false; auto. refinement_solver. }
   mydestr.
-  assert (a ∉ dom aset st ∪ ctxdom Γ) as Ha. {
+  assert (a ∉ dom st ∪ ctxdom Γ) as Ha. {
     inv_rd_simpl0. apply wf_ctxrR_regular1 in H1; mydestr. refinement_solver. }
   assert (((a, ⌊ r ⌋) :: ⌊Γ⌋*) ⊢t (tmatchb v e1 e2) ⋮t ⌊τ⌋) as HT by inv_rd_simpl1.
   RD_simp2; constructor; auto.
@@ -344,7 +331,7 @@ Qed.
 
 Lemma inv_rRctx_letapp_oarr: forall Γ st (τ: rty) b n d ϕ x τ_x (v1 v2: value) e,
     x ∉ fv_tm e ∪ rty_fv τ -> not_overbasety τ -> not_overbasety τ_x ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset st) τ ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ ->
     wf_ctxrR st (Γ ++ [(x, [v:b|n|d|ϕ])]) ->
     wf_ctxrR st (Γ ++ [(x, τ_x ^r^ v2)]) ->
     (⅋{st}⟦-:{v: b | n | d | ϕ}⤑ τ_x⟧{Γ}) v1 ->
@@ -359,14 +346,14 @@ Proof.
     { invclear H6; eapply has_basety_implies_constant_or_var; eauto;
       basic_typing_solver. }
     mydestr.
-    assert (a ∉ dom aset st ∪ ctxdom Γ ∪ {[x]}) as Ha.
+    assert (a ∉ dom st ∪ ctxdom Γ ∪ {[x]}) as Ha.
     { inv_rd_simpl0. apply wf_ctxrR_regular1 in H3; mydestr. refinement_solver. }
     RD_simp2; constructor; auto.
     - denotation_simp. apply cons_basic_typing_drop_last_tm. inv_rd_simpl0.
       eapply tletapp_typable with (x:=x); eauto.
       fast_set_solver. inv_rd_simpl0.
     - intros. auto_under c_x.
-      assert (closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset (<[a:=c_x]> st)) (τ_x ^r^ ({a := c_x }v v2))) as Hclosed.
+      assert (closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom (<[a:=c_x]> st)) (τ_x ^r^ ({a := c_x }v v2))) as Hclosed.
       { apply closed_rty_subst_var; auto.
         apply inv_ctxrR_regular1 in H17; mydestr; eauto.
         apply ok_dctx_regular in H13; mydestr.
@@ -385,7 +372,7 @@ Proof.
       fast_set_solver. inv_rd_simpl1.
    - mydestr. auto_meet_exists HE.
      auto_meet_reduce. dsimp1. rename x5 into c_x. auto_under x0.
-     assert (closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset (<[a:=c_x]> st)) (τ_x ^r^ ({a := c_x }v v2))) as Hclosed.
+     assert (closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom (<[a:=c_x]> st)) (τ_x ^r^ ({a := c_x }v v2))) as Hclosed.
       { apply closed_rty_subst_var; auto.
         apply inv_ctxrR_regular1 in H18; mydestr; eauto.
         eapply closed_rty_open_trans. refinement_solver. }

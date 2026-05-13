@@ -2,11 +2,11 @@ From stdpp Require Import mapset.
 From CT Require Import CoreLangProp.
 From CT Require Import ListCtx.
 
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
+From CT Require Import Atom.
+From CT Require Import CoreLang.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
 
 Definition ty_of_const (c: constant): base_ty :=
   match c with

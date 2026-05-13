@@ -1,41 +1,30 @@
 From stdpp Require Import mapset.
 From stdpp Require Import natmap.
 From stdpp Require Import fin_map_dom.
+
+From Stdlib Require Import Logic.ClassicalFacts.
+From Stdlib Require Import Classical.
+
+From CT Require Import Atom.
+From CT Require Import CoreLang.
 From CT Require Import CoreLangProp.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import ListCtx.
+From CT Require Import OperationalSemantics.
 From CT Require Import OperationalSemanticsProp.
+From CT Require Import BasicTyping.
 From CT Require Import BasicTypingProp.
 From CT Require Import SyntaxSugar.
 From CT Require Import RefinementType.
 From CT Require Import RefinementTypeTac.
+From CT Require Import TermOrdering.
 From CT Require Import RefinementTypeDenotation.
-From CT Require Import RefinementTypeDenotationTac.
 From CT Require Import RefinementTypeDenotationProp.
+From CT Require Import RefinementTypeDenotationTac.
+From CT Require Import WFCtxDenotation.
 From CT Require Import WFCtxDenotationProp.
 From CT Require Import InvDenotation.
-From CT Require Import TermOrdering.
-From Coq Require Import Logic.ClassicalFacts.
-From Coq Require Import Classical.
-
-Import Atom.
-Import CoreLang.
-Import CoreLangProp.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
-Import BasicTyping.
-Import SyntaxSugar.
-Import RefinementType.
-Import RefinementTypeTac.
-Import RefinementTypeDenotation.
-Import RefinementTypeDenotationTac.
-Import RefinementTypeDenotationProp.
-Import WFCtxDenotation.
-Import WFCtxDenotationProp.
-Import NamelessTactics.
-Import TermOrdering.
-Import InvDenotation.
 
 Global Hint Resolve mk_eq_constant_is_not_overbasety: core.
 Global Hint Resolve mk_eq_var_is_not_overbasety: core.
@@ -71,7 +60,7 @@ Ltac inv_simpl :=
 
 Lemma inv_implies_ctxrR_drop_last: forall Γ st x τ_x e τ,
     wf_ctxrR st (Γ ++ [(x, τ_x)]) ->
-    closed_rty 0 (ctxdom ⦑ Γ ⦒ ∪ dom aset st) τ ->
+    closed_rty 0 (ctxdom ⦑ Γ ⦒ ∪ dom st) τ ->
     x ∉ rty_fv τ -> x ∉ fv_tm e -> not_overbasety τ_x ->
     ⅋{st}⟦τ⟧{Γ ++ [(x, τ_x)] } e ->
     ⅋{st}⟦τ⟧{Γ} e.
@@ -128,7 +117,7 @@ Qed.
 
 Lemma inv_ctxrR_regular0:
   forall Γ τ st e, ⅋{ st }⟦ τ ⟧{ Γ } e ->
-              closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ /\ ok_dctx (dom _ st) Γ.
+              closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom st)) τ /\ ok_dctx (dom st) Γ.
 Proof.
   induction Γ; simpl; intros; invclear H; simpl; auto; dec_solver2.
   - apply rR_regular2 in H0; mydestr. constructor; simpl; auto.
@@ -137,9 +126,9 @@ Qed.
 
 Lemma inv_ctxrR_regular1:
   forall Γ τ st e, ⅋{ st }⟦ τ ⟧{ Γ } e ->
-              (ok_dctx (dom _ st) Γ) /\
-                ctx_closed_rty (dom _ st) Γ /\
-                closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ.
+              (ok_dctx (dom st) Γ) /\
+                ctx_closed_rty (dom st) Γ /\
+                closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom st)) τ.
 Proof.
   intros. apply inv_ctxrR_regular0 in H. mydestr.
   do 2 (split; auto). apply ok_dctx_regular2 in H0; mydestr; auto.
@@ -155,9 +144,9 @@ Qed.
 Lemma inv_ctxrR_regular:
   forall Γ τ st e, ⅋{ st }⟦ τ ⟧{ Γ } e ->
               ⌊ Γ ⌋* ⊢t e ⋮t ⌊ τ ⌋ /\
-                (ok_dctx (dom _ st) Γ) /\
-                ctx_closed_rty (dom _ st) Γ /\
-                closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom _ st)) τ.
+                (ok_dctx (dom st) Γ) /\
+                ctx_closed_rty (dom st) Γ /\
+                closed_rty 0 (ctxdom ⦑Γ⦒ ∪ (dom st)) τ.
 Proof.
   intros. split.
   - eapply inv_ctxrR_regular2; eauto.
@@ -211,16 +200,16 @@ Lemma state_subst_implies_rty_subst_inv_ctxrR_all_v_to_c
     : ∀ (a: atom) (Γ : list (atom * rty)) st (c_x : constant) (x : atom)
       (k : nat) τ τ' e,
   a ∉ (stale st ∪ stale Γ ∪ {[x]}) ->
-  closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset (<[a:=c_x]> st)) ({k ~r> c_x} τ) ->
+  closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom (<[a:=c_x]> st)) ({k ~r> c_x} τ) ->
    ⅋{<[a:=c_x]> st}⟦τ'⟧{Γ ++ [(x, {k ~r> a} τ)] } e ->
    ⅋{<[a:=c_x]> st}⟦τ'⟧{Γ ++ [(x, {k ~r> c_x} τ)] } e.
 Proof.
   intros a. induction Γ; intros.
-  - assert (ok_dctx (dom aset (<[a:=c_x]> st)) [(x, {k ~r> c_x} τ)]) as Hokd.
+  - assert (ok_dctx (dom (<[a:=c_x]> st)) [(x, {k ~r> c_x} τ)]) as Hokd.
     { apply inv_ctxrR_regular1 in H1; mydestr.
       eapply state_subst_implies_rty_subst_ok_dctx_all_v_to_c in H1; eauto.
       fast_set_solver. }
-    assert (closed_rty 0 (dom aset (<[a:=c_x]> st)) ({k ~r> a} τ)) as Hclosed.
+    assert (closed_rty 0 (dom (<[a:=c_x]> st)) ({k ~r> a} τ)) as Hclosed.
     { apply inv_ctxrR_regular1 in H1; mydestr. unfold ctx_closed_rty in H2.
       assert ([] ++ [(x, {k ~r> a} τ)] = [] ++ [(x, {k ~r> a} τ)] ++ []) as Htmp by listctx_set_simpl.
       apply H2 in Htmp. refinement_solver. }
@@ -239,12 +228,12 @@ Proof.
     + constructor; auto. inv_rd_simpl3. inv_rd_simpl1.
       intros. apply H12.
       apply state_subst_implies_rty_subst_rR_all_c_to_v in H1; auto.
- - assert (ok_dctx (dom aset (<[a:=c_x]> st)) ((a0 :: Γ) ++ [(x, {k ~r> c_x} τ)])) as Hokd.
+ - assert (ok_dctx (dom (<[a:=c_x]> st)) ((a0 :: Γ) ++ [(x, {k ~r> c_x} τ)])) as Hokd.
     { apply inv_ctxrR_regular1 in H1; mydestr.
       eapply state_subst_implies_rty_subst_ok_dctx_all_v_to_c in H1; eauto.
       fast_set_solver. }
     assert (closed_rty 0
-              (ctxdom  ⦑(a0 :: Γ) ++ [(x, {k ~r> c_x} τ)]⦒ ∪ dom aset (<[a:=c_x]> st)) ({k ~r> a} τ)) as Hclosed.
+              (ctxdom  ⦑(a0 :: Γ) ++ [(x, {k ~r> c_x} τ)]⦒ ∪ dom (<[a:=c_x]> st)) ({k ~r> a} τ)) as Hclosed.
     { apply inv_ctxrR_regular1 in H1; mydestr. auto. unfold ctx_closed_rty in H2.
       assert (((a0, r) :: Γ) ++ [(x, {k ~r> a} τ)] = ((a0, r) :: Γ) ++ [(x, {k ~r> a} τ)] ++ []) as Htmp by listctx_set_simpl.
       apply H2 in Htmp. refinement_solver. }
@@ -253,16 +242,16 @@ Proof.
      { inv_rd_simpl1. }
      { inv_rd_simpl1. inv_rd_simpl3. inv_rd_simpl1. }
      intros. auto_under c_x0.
-     setoid_rewrite insert_commute in H10; try fast_set_solver.
-     setoid_rewrite insert_commute; try fast_set_solver.
+     setoid_rewrite insert_insert_ne in H10; try fast_set_solver.
+     setoid_rewrite insert_insert_ne; try fast_set_solver.
      apply IHΓ; refinement_solver.
    + listctx_set_simpl. constructor; auto.
      { inv_rd_simpl1. }
      { inv_rd_simpl1. inv_rd_simpl3. inv_rd_simpl1. }
      mydestr. exists x1; split; eauto.
      intros. auto_under e_x. dsimp1.
-     setoid_rewrite insert_commute in H2; try fast_set_solver.
-     setoid_rewrite insert_commute; try fast_set_solver.
+     setoid_rewrite insert_insert_ne in H2; try fast_set_solver.
+     setoid_rewrite insert_insert_ne; try fast_set_solver.
      apply IHΓ; refinement_solver.
    + listctx_set_simpl. constructor; auto.
      { inv_rd_simpl1. }
@@ -275,16 +264,16 @@ Lemma state_subst_implies_rty_subst_inv_ctxrR_all_c_to_v
     : ∀ (a: atom) (Γ : list (atom * rty)) st (c_x : constant) (x : atom)
       (k : nat) τ τ' e,
   a ∉ (stale st ∪ stale Γ ∪ {[x]}) ->
-  closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset (<[a:=c_x]> st)) ({k ~r> a} τ) ->
+  closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom (<[a:=c_x]> st)) ({k ~r> a} τ) ->
    ⅋{<[a:=c_x]> st}⟦τ'⟧{Γ ++ [(x, {k ~r> c_x} τ)] } e ->
    ⅋{<[a:=c_x]> st}⟦τ'⟧{Γ ++ [(x, {k ~r> a} τ)] } e.
 Proof.
   intros a. induction Γ; intros.
-  - assert (ok_dctx (dom aset (<[a:=c_x]> st)) [(x, {k ~r> a} τ)]) as Hokd.
+  - assert (ok_dctx (dom (<[a:=c_x]> st)) [(x, {k ~r> a} τ)]) as Hokd.
     { apply inv_ctxrR_regular1 in H1; mydestr.
       eapply state_subst_implies_rty_subst_ok_dctx_all_c_to_v in H1; eauto.
       fast_set_solver. }
-    assert (closed_rty 0 (dom aset (<[a:=c_x]> st)) ({k ~r> c_x} τ)) as Hclosed.
+    assert (closed_rty 0 (dom (<[a:=c_x]> st)) ({k ~r> c_x} τ)) as Hclosed.
     { apply inv_ctxrR_regular1 in H1; mydestr. unfold ctx_closed_rty in H2.
       assert ([] ++ [(x, {k ~r> c_x} τ)] = [] ++ [(x, {k ~r> c_x} τ)] ++ []) as Htmp by listctx_set_simpl.
       apply H2 in Htmp. refinement_solver. }
@@ -303,12 +292,12 @@ Proof.
     + constructor; auto. inv_rd_simpl3. inv_rd_simpl1.
       intros. apply H12.
       apply state_subst_implies_rty_subst_rR_all_v_to_c in H1; auto.
- - assert (ok_dctx (dom aset (<[a:=c_x]> st)) ((a0 :: Γ) ++ [(x, {k ~r> a} τ)])) as Hokd.
+ - assert (ok_dctx (dom (<[a:=c_x]> st)) ((a0 :: Γ) ++ [(x, {k ~r> a} τ)])) as Hokd.
     { apply inv_ctxrR_regular1 in H1; mydestr.
       eapply state_subst_implies_rty_subst_ok_dctx_all_c_to_v in H1; eauto.
       fast_set_solver. }
     assert (closed_rty 0
-              (ctxdom  ⦑(a0 :: Γ) ++ [(x, {k ~r> c_x} τ)]⦒ ∪ dom aset (<[a:=c_x]> st)) ({k ~r> a} τ)) as Hclosed.
+              (ctxdom  ⦑(a0 :: Γ) ++ [(x, {k ~r> c_x} τ)]⦒ ∪ dom (<[a:=c_x]> st)) ({k ~r> a} τ)) as Hclosed.
     { apply inv_ctxrR_regular1 in H1; mydestr. auto. unfold ctx_closed_rty in H2.
       assert (((a0, r) :: Γ) ++ [(x, {k ~r> c_x} τ)] = ((a0, r) :: Γ) ++ [(x, {k ~r> c_x} τ)] ++ []) as Htmp by listctx_set_simpl.
       apply H2 in Htmp. refinement_solver. }
@@ -317,16 +306,16 @@ Proof.
      { inv_rd_simpl1. }
      { inv_rd_simpl1. inv_rd_simpl3. inv_rd_simpl1. }
      intros. auto_under c_x0.
-     setoid_rewrite insert_commute in H10; try fast_set_solver.
-     setoid_rewrite insert_commute; try fast_set_solver.
+     setoid_rewrite insert_insert_ne in H10; try fast_set_solver.
+     setoid_rewrite insert_insert_ne; try fast_set_solver.
      apply IHΓ; refinement_solver.
    + listctx_set_simpl. constructor; auto.
      { inv_rd_simpl1. }
      { inv_rd_simpl1. inv_rd_simpl3. inv_rd_simpl1. }
      mydestr. exists x1; split; eauto.
      intros. auto_under e_x. dsimp1.
-     setoid_rewrite insert_commute in H2; try fast_set_solver.
-     setoid_rewrite insert_commute; try fast_set_solver.
+     setoid_rewrite insert_insert_ne in H2; try fast_set_solver.
+     setoid_rewrite insert_insert_ne; try fast_set_solver.
      apply IHΓ; refinement_solver.
    + listctx_set_simpl. constructor; auto.
      { inv_rd_simpl1. }
@@ -340,7 +329,7 @@ Lemma state_subst_implies_rty_subst_inv_ctxrR_all_open_to_v
       (k : nat) τ τ' e,
     ((exists (n: constant), v = n) \/ (exists (y: atom), v = y)) ->
     a ∉ (stale st ∪ stale Γ ∪ {[x]}) ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset (<[a:=c_x]> st)) ({k ~r> v} τ) ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom (<[a:=c_x]> st)) ({k ~r> v} τ) ->
     ⅋{<[a:=c_x]> st}⟦τ'⟧{Γ ++ [(x, {k ~r> {a := c_x}v v} τ)] } e ->
     ⅋{<[a:=c_x]> st}⟦τ'⟧{Γ ++ [(x, {k ~r> v} τ)] } e.
 Proof.
@@ -356,7 +345,7 @@ Lemma state_subst_implies_rty_subst_inv_ctxrR_all_v_to_open
       (k : nat) τ τ' e,
     ((exists (n: constant), v = n) \/ (exists (y: atom), v = y)) ->
     a ∉ (stale st ∪ stale Γ ∪ {[x]}) ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom aset (<[a:=c_x]> st)) ({k ~r> {a := c_x}v v} τ) ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom (<[a:=c_x]> st)) ({k ~r> {a := c_x}v v} τ) ->
     ⅋{<[a:=c_x]> st}⟦τ'⟧{Γ ++ [(x, {k ~r> v} τ)] } e ->
     ⅋{<[a:=c_x]> st}⟦τ'⟧{Γ ++ [(x, {k ~r> {a := c_x}v v} τ)] } e.
 Proof.
@@ -371,14 +360,14 @@ Qed.
 Lemma inv_rRctx_oarr: forall Γ st (τ: rty) x b n d ϕ τ e,
     x ∉ fv_tm e -> x ∉ rty_fv τ ->
     wf_ctxrR st (Γ ++ [(x, {v:b|n|d|ϕ})]) ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom _ st) (-:{v: b | n | d | ϕ}⤑ τ) ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) (-:{v: b | n | d | ϕ}⤑ τ) ->
     ⅋{st}⟦τ ^r^ x⟧{Γ ++ [(x, {v:b|n|d|ϕ})] } (e ^t^ x) ->
     ⅋{st}⟦-:{v: b | n | d | ϕ}⤑ τ⟧{Γ} (vlam b e).
 Proof.
   induction Γ; intros; RD_simp2; inv_rd_simpl1.
   - invclear H6; auto_ty_exfalso. do 2 constructor.
     + eapply opened_term_tyable_renaming; eauto.
-    + apply (closed_rty_trans _ (ctxdom ⦑[]⦒ ∪ dom aset st)); eauto. fast_set_solver.
+    + apply (closed_rty_trans _ (ctxdom ⦑[]⦒ ∪ dom st)); eauto. fast_set_solver.
     + exists (vlam b e). split; auto.
       { apply multistep_refl. rewrite lc_abs_iff_body.
         eapply lc_fresh_var_implies_body; basic_typing_solver. }
@@ -403,7 +392,7 @@ Proof.
     + intros. auto_under c_x. rewrite subst_open_var_tm in H13; auto.
       eapply IHΓ in H13; eauto.
       pose (fv_of_subst_tm a c_x e). set_solver.
-      apply (closed_rty_trans _ ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom aset st)); eauto. fast_set_solver.
+      apply (closed_rty_trans _ ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom st)); eauto. fast_set_solver.
       refinement_solver.
   - invclear H8; auto_ty_exfalso. constructor; auto.
     + refinement_solver.
@@ -412,7 +401,7 @@ Proof.
       rewrite subst_open_var_tm in H8; auto.
       eapply IHΓ in H8; eauto. dsimp1.
       pose (fv_of_subst_tm a x3 e). set_solver.
-      apply (closed_rty_trans _ ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom aset st)); eauto. dsimp1.
+      apply (closed_rty_trans _ ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom st)); eauto. dsimp1.
       refinement_solver. op_solver1. op_solver1.
   - invclear H10; auto_ty_exfalso. constructor; auto.
     + refinement_solver.
@@ -435,7 +424,7 @@ Qed.
 Lemma inv_rRctx_arrarr: forall Γ st (τ: rty) x τ1 τ2 τ e,
     x ∉ fv_tm e -> x ∉ rty_fv τ ->
     wf_ctxrR st (Γ ++ [(x, τ1 ⤑ τ2)]) ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom _ st) ((τ1 ⤑ τ2) ⤑ τ) ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) ((τ1 ⤑ τ2) ⤑ τ) ->
     ⅋{st}⟦τ⟧{Γ ++ [(x, τ1 ⤑ τ2)] } (e ^t^ x) ->
     ⅋{st}⟦(τ1 ⤑ τ2)⤑ τ⟧{Γ} (vlam ⌊τ1 ⤑ τ2⌋ e).
 Proof.
@@ -457,7 +446,7 @@ Proof.
     + intros. auto_under c_x. rewrite subst_open_var_tm in H13; auto.
       eapply IHΓ in H13; eauto.
       pose (fv_of_subst_tm a c_x e). set_solver.
-      apply (closed_rty_trans _ ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom aset st)); eauto. fast_set_solver.
+      apply (closed_rty_trans _ ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom st)); eauto. fast_set_solver.
       refinement_solver.
   - invclear H8; auto_ty_exfalso. constructor; auto.
     + refinement_solver.
@@ -466,7 +455,7 @@ Proof.
       rewrite subst_open_var_tm in H8; auto.
       eapply IHΓ in H8; eauto. dsimp1.
       pose (fv_of_subst_tm a x3 e). set_solver.
-      apply (closed_rty_trans _ ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom aset st)); eauto. dsimp1.
+      apply (closed_rty_trans _ ({[a]} ∪ ctxdom ⦑Γ⦒ ∪ dom st)); eauto. dsimp1.
       refinement_solver. op_solver1. op_solver1.
   - invclear H10; auto_ty_exfalso. constructor; auto.
     + inv_rd_simpl1.
@@ -510,7 +499,7 @@ Proof.
 Qed.
 
 Lemma wf_ctxrR_implies_inv_var_is_arr_last: forall (Γ: listctx rty) st x τ_x,
-    is_arr τ_x -> closed_rty 0 (ctxdom ⦑ Γ ⦒ ∪ dom _ st) τ_x ->
+    is_arr τ_x -> closed_rty 0 (ctxdom ⦑ Γ ⦒ ∪ dom st) τ_x ->
     wf_ctxrR st (Γ ++ [(x, τ_x)]) -> (⅋{st}⟦τ_x⟧{(Γ ++ [(x, τ_x)])}) x.
 Proof.
   induction Γ; simpl; intros; mydestr.
@@ -583,7 +572,7 @@ Qed.
 
 Lemma wf_implies_ctxrR_tlete_is_arr_drop: forall Γ st x τ_x (e_x: value) e τ,
     wf_ctxrR st (Γ ++ [(x, τ_x)]) ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom _ st) τ ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ ->
     not_overbasety τ -> is_arr τ_x ->
     ⅋{st}⟦τ_x⟧{Γ} e_x ->
     ⅋{st}⟦τ⟧{Γ ++ [(x, τ_x)] } e -> ⅋{st}⟦τ⟧{Γ} (tlete e_x (x \t\ e)).
@@ -632,7 +621,7 @@ Qed.
 
 Lemma wf_implies_ctxrR_tlete_ubase_drop: forall Γ st x b n d ϕ e_x e τ,
     wf_ctxrR st (Γ ++ [(x, [v:b|n|d|ϕ] )]) ->
-    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom _ st) τ ->
+    closed_rty 0 (ctxdom ⦑Γ⦒ ∪ dom st) τ ->
     not_overbasety τ ->
     ⅋{st}⟦ [v:b|n|d|ϕ] ⟧{Γ} e_x ->
     ⅋{st}⟦τ⟧{Γ ++ [(x, [v:b|n|d|ϕ] )] } e -> ⅋{st}⟦τ⟧{Γ} (tlete e_x (x \t\ e)).

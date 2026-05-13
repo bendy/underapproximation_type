@@ -4,15 +4,12 @@ From CT Require Import ListCtx.
 From CT Require Import BasicTypingProp.
 From CT Require Import OperationalSemanticsProp.
 
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import BasicTyping.
-Import BasicTypingProp.
-Import OperationalSemantics.
-Import OperationalSemanticsProp.
+From CT Require Import Atom.
+From CT Require Import CoreLang.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
+From CT Require Import BasicTyping.
+From CT Require Import OperationalSemantics.
 
 (** * We define some syntax sugar in this file:
     - nat_gen

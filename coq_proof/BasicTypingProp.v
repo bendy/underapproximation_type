@@ -3,14 +3,10 @@ From CT Require Import CoreLangProp.
 From CT Require Import ListCtx.
 From CT Require Import BasicTyping.
 From CT Require Import OperationalSemantics.
-
-Import Atom.
-Import CoreLang.
-Import Tactics.
-Import NamelessTactics.
-Import ListCtx.
-Import BasicTyping.
-Import OperationalSemantics.
+From CT Require Import Atom.
+From CT Require Import CoreLang.
+From CT Require Import Tactics.
+From CT Require Import NamelessTactics.
 
 Ltac sv :=
   match goal with
@@ -324,10 +320,10 @@ Proof.
   destruct op;
     simpl in H0; apply empty_basic_typing_nat_value_exists in H0; destruct H0; subst;
     simpl in H1; apply empty_basic_typing_nat_value_exists in H1; destruct H1; subst.
-  - exists x2, x1, (x2 + x1). repeat split; auto. econstructor; auto.
-  - exists x2, x1, (Nat.eqb x2 x1). repeat split; auto. econstructor; auto.
-  - exists x2, x1, (Nat.ltb x2 x1). repeat split; auto. econstructor; auto.
-  - exists x2, x1, 0. repeat split; auto. econstructor; auto.
+  - exists x2, x1, (x2 + x1). repeat split; auto;  try (econstructor; auto).
+  - exists x2, x1, (Nat.eqb x2 x1). repeat split; auto;  try (econstructor; auto).
+  - exists x2, x1, (Nat.ltb x2 x1). repeat split; auto;  try (econstructor; auto).
+  - exists x2, x1, 0. repeat split; auto; try (econstructor; auto).
 Qed.
 
 (** tactics *)
